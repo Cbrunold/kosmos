@@ -54,7 +54,8 @@ PAGE_FILES = {  # built file -> route (for the language switch)
     "forces.html": "/forces", "theories.html": "/theories", "timeline.html": "/timeline", "mines.html": "/mines",
     "machines.html": "/machines", "skills.html": "/skills", "glossary.html": "/glossary",
     "explainers.html": "/explainers", "impacts.html": "/impacts", "equations.html": "/equations",
-    "constants.html": "/constants", "billiards.html": "/billiards", "scales.html": "/scales",
+    "constants.html": "/constants", "billiards.html": "/billiards", "billiards-improve.html": "/billiards/improve",
+    "scales.html": "/scales",
     "universe.html": "/universe", "solar.html": "/solar", "life.html": "/life", "people.html": "/people",
 }
 

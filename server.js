@@ -29,6 +29,7 @@ const PAGES = {
   '/explainers': 'explainers.html',
   '/impacts': 'impacts.html',
   '/billiards': 'billiards.html',
+  '/billiards/improve': 'billiards-improve.html',
   '/equations': 'equations.html',
   '/constants': 'constants.html',
   '/search.json': 'search.json',   // the index behind the search box, fetched on first keystroke
@@ -53,7 +54,9 @@ const TYPE = (file) => ({ json: 'application/json; charset=utf-8', xml: 'applica
 const ASSET_TYPE = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg',
                      '.svg': 'image/svg+xml', '.avif': 'image/avif',
                      // the entity pages' shared stylesheet and script, content-hashed by the build
-                     '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+                     '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+                     // the stroke mantra's voice clips on /billiards/improve (scripts/sync_improve.py)
+                     '.mp3': 'audio/mpeg' };
 const ASSETS = {};
 try {
   for (const name of readdirSync(join(here, 'public', 'assets'))) {

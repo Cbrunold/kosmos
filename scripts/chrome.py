@@ -52,6 +52,8 @@ GROUPS = [
     ]),
 ]
 LABELS = {route: label for _, links in GROUPS for route, label in links}
+# pages that live under a section rather than in the panel: route -> (parent route, label)
+SUBPAGES = {"/billiards/improve": ("/billiards", "Improve your game")}
 CURRENT = ' aria-current="page"'
 
 # One sentence per page, for the description meta and the link preview. Written as
@@ -89,6 +91,8 @@ DESCRIPTIONS = {
                "how you know it worked.",
     "/billiards": "The physics of the pool table: a live shot lab, a cushion lab, and the equations and "
                   "constants the game runs on.",
+    "/billiards/improve": "The stroke mantra: a breath-paced pre-shot routine, one word per step, seven levels, "
+                          "and the shot seen from where you stand, from sighting it to impact.",
     "/equations": "Equations, laws and definitions with every symbol decoded, what each requires and what "
                   "requires it, from the foundations up.",
     "/constants": "CODATA constants with uncertainties, the seven SI defining constants, units and prefixes.",
@@ -170,6 +174,10 @@ def header_html(page_file: str, lang: str, lookup=identity) -> str:
     crumb = f'<a class="kh-brand" href="{href("/")}"><div>KOSMOS</div></a>'
     if route in LABELS:
         crumb += f'<span class="kh-sep" aria-hidden="true">/</span><div class="kh-cur">{lookup(LABELS[route])}</div>'
+    elif route in SUBPAGES:
+        parent, label = SUBPAGES[route]
+        crumb += (f'<span class="kh-sep" aria-hidden="true">/</span><a href="{href(parent)}"><div>{lookup(LABELS[parent])}</div></a>'
+                  f'<span class="kh-sep" aria-hidden="true">/</span><div class="kh-cur">{lookup(label)}</div>')
 
     # the home page has the big search in its hero; everywhere else it lives up here
     search = "" if route == "/" else (

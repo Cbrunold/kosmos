@@ -1,0 +1,183 @@
+<title>Kosmos · Improve your game</title>
+<style>
+__SHARED__
+
+  /* The player (zen.js, zen3d.js) draws with its own colour tokens; these are them, in
+     both of the site's themes. --zen-* so they never touch the site's own --ink. */
+  :root {
+    --zen-accent: 176 125 18; --zen-text: 23 33 43; --zen-ink: 23 33 43;
+    --zen-felt-700: 46 125 79; --zen-felt-900: 29 84 55; --zen-felt-500: 80 160 110; --zen-field: #e6ecee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --zen-accent: 230 196 124; --zen-text: 233 237 242; --zen-ink: 255 255 255;
+      --zen-felt-700: 38 110 72; --zen-felt-900: 22 60 42; --zen-felt-500: 70 150 100; --zen-field: #14181d;
+    }
+  }
+  :root[data-theme="dark"] {
+    --zen-accent: 230 196 124; --zen-text: 233 237 242; --zen-ink: 255 255 255;
+    --zen-felt-700: 38 110 72; --zen-felt-900: 22 60 42; --zen-felt-500: 70 150 100; --zen-field: #14181d;
+  }
+
+  .zwrap { max-width: 1080px; }
+  /* the player hides things with the hidden attribute; keep that winning over display rules here */
+  .zwrap [hidden], .zen-dark[hidden] { display: none !important; }
+  .mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo, monospace; }
+  .zrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+  .zlabel { font: 10px ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--hairline); border-radius: 7px; overflow: hidden; }
+  .seg button { font: 11px ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo, monospace; background: transparent; color: var(--ink-2); border: 0; padding: 6px 11px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--hairline); }
+  .seg button:hover { color: var(--ink); }
+  .seg button.is-on { color: var(--ink); background: color-mix(in oklab, var(--c-felt) 18%, transparent); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font: 11px ui-monospace, "SF Mono", Consolas, Menlo, monospace; color: var(--ink-2); border: 1px solid var(--hairline); border-radius: 7px; padding: 5px 10px; cursor: pointer; }
+  .toggle input { accent-color: var(--c-felt); margin: 0; }
+  .zbtn { font: 700 12px ui-monospace, "SF Mono", Consolas, Menlo, monospace; letter-spacing: 0.04em; border: 1px solid var(--hairline); background: transparent; color: var(--ink); border-radius: 7px; padding: 7px 13px; cursor: pointer; }
+  .zbtn:hover { border-color: var(--ink-2); }
+  .zbtn.go { border-color: var(--c-felt); background: color-mix(in oklab, var(--c-felt) 22%, transparent); }
+  .zbtn.go:hover { background: color-mix(in oklab, var(--c-felt) 34%, transparent); }
+  .ztime { margin-left: auto; font: 12px ui-monospace, "SF Mono", Consolas, Menlo, monospace; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  .zlevel { font: 700 15px ui-monospace, "SF Mono", Consolas, Menlo, monospace; color: var(--ink); }
+  .zen-mantra { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; font: italic 26px Georgia, "Times New Roman", serif; line-height: 1.25; }
+  .zen-word { color: var(--ink); }
+  .zen-word.is-new { color: var(--c-amber); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  .zen-dot { color: var(--muted); }
+  .zen-detail { font-size: 13px; color: var(--ink-2); line-height: 1.55; max-width: 78ch; margin-top: 8px; }
+  .zen-detail p { margin: 4px 0 0; }
+  .zen-detail b { color: var(--ink); }
+
+  .zen-stage { position: relative; border-radius: 10px; overflow: hidden; background: var(--panel); border: 1px solid var(--hairline); }
+  .zen-stage canvas { display: block; width: 100%; cursor: pointer; position: relative; z-index: 1; }
+  .zen-stage canvas.zen-3d { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; visibility: hidden; }
+  .zen-caption { min-height: 2.6rem; padding: 9px 14px; text-align: center; font-size: 14px; color: var(--ink); opacity: .35; transition: opacity .4s ease; border-top: 1px solid var(--hairline); }
+  .zen-caption.is-on { opacity: 1; }
+  .zen-seek { position: relative; height: 18px; cursor: pointer; background: color-mix(in oklab, var(--ink) 5%, transparent); border-top: 1px solid var(--hairline); touch-action: none; }
+  .zen-seek:hover, .zen-seek:focus-visible { background: color-mix(in oklab, var(--ink) 10%, transparent); outline: none; }
+  .zen-seek-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: color-mix(in oklab, var(--c-amber) 30%, transparent); border-right: 2px solid var(--c-amber); pointer-events: none; }
+  .zen-seek-marks i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: color-mix(in oklab, var(--ink) 50%, transparent); pointer-events: none; }
+  .zen-seek-marks i.minor { top: 5px; bottom: 5px; width: 1px; background: color-mix(in oklab, var(--ink) 30%, transparent); }
+
+  .zen-player.is-full { position: fixed; inset: 0; z-index: 95; background: var(--page); padding: 12px 16px; overflow: auto; display: flex; flex-direction: column; justify-content: center; }
+  .zen-player.is-full .zen-stage { margin: 0 auto; width: 100%; }
+  .zen-player.is-full .zen-stage canvas { margin: 0 auto; }
+  .zen-player.is-full [data-controls] { justify-content: center; }
+
+  .zcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .zcard { background: var(--panel); border: 1px solid var(--hairline); border-radius: 10px; padding: 14px; }
+  .zcard h3 { font: italic 19px Georgia, "Times New Roman", serif; margin: 0 0 6px; color: var(--ink); font-weight: 400; }
+  .zcard p { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; margin: 0; }
+
+  /* the level cards zen.js renders */
+  .zen-mod { text-align: left; background: var(--panel); border: 1px solid var(--hairline); border-radius: 10px; padding: 13px; cursor: pointer; color: var(--ink); font: inherit; }
+  .zen-mod:hover { border-color: var(--ink-2); }
+  .zen-mod.is-on { border-color: var(--c-felt); background: color-mix(in oklab, var(--c-felt) 10%, var(--panel)); }
+  .zen-mod > div:nth-child(1) { font: 10px ui-monospace, "SF Mono", Consolas, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .zen-mod > div:nth-child(2) { font: italic 20px Georgia, "Times New Roman", serif; margin: 2px 0; }
+  .zen-mod > div:nth-child(3) { font: 700 11px ui-monospace, "SF Mono", Consolas, Menlo, monospace; color: var(--c-amber); }
+  .zen-mod > p { font-size: 12px; color: var(--ink-2); line-height: 1.45; margin: 6px 0 0; }
+
+  details.zscript { margin-top: 18px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--panel); }
+  details.zscript summary { cursor: pointer; padding: 10px 14px; font: 12px ui-monospace, "SF Mono", Consolas, Menlo, monospace; color: var(--ink-2); }
+  .zen-script-box { padding: 0 14px 14px; }
+  .zen-script-box h4 { font: 10px ui-monospace, "SF Mono", Consolas, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+  .zen-script { list-style: none; margin: 0; padding: 0; }
+  .zen-script li { display: grid; grid-template-columns: 3.4rem 1fr; gap: 8px; padding: 4px 0; border-top: 1px solid var(--hairline); font-size: 13px; color: var(--ink-2); }
+  .zen-script .t { font: 11px ui-monospace, "SF Mono", Consolas, Menlo, monospace; color: var(--c-amber); }
+
+  .zen-dark { position: fixed; inset: 0; z-index: 100; background: #000; display: grid; place-items: end center; padding-bottom: 2.5rem; cursor: pointer; }
+  .zen-dark p { color: rgba(255, 255, 255, .28); font-size: 12px; letter-spacing: .08em; text-align: center; }
+</style>
+
+<nav class="knav"><a href="/">KOSMOS</a><span>/</span><a href="/billiards">Billiards</a><span>/</span><span class="cur">Improve your game</span></nav>
+<h1 class="ktitle">Improve your game</h1>
+<p class="klede">The physics on the <a href="/billiards">billiards</a> page tells you what the balls will do. This is the other half: a stroke you can repeat under pressure. One mantra, one word for each step of the pre-shot routine, paced by your breathing at six breaths a minute. New players start with four words, and each of seven levels adds one. Watch a single stroke from where you stand, walk round to sight it from behind the 1, get down, and play it through.</p>
+
+<div class="zwrap">
+<section data-zen>
+  <div class="zrow" style="justify-content:space-between;align-items:flex-end">
+    <div><div class="zlabel">The stroke mantra</div><div class="zlevel" data-level-name>Level 1</div></div>
+    <div class="seg" role="group" aria-label="Level">
+      <button type="button" data-level="1" aria-pressed="false">1</button><button type="button" data-level="2" aria-pressed="false">2</button><button type="button" data-level="3" aria-pressed="false">3</button><button type="button" data-level="4" aria-pressed="false">4</button><button type="button" data-level="5" aria-pressed="false">5</button><button type="button" data-level="6" aria-pressed="false">6</button><button type="button" data-level="7" aria-pressed="false">7</button>
+    </div>
+  </div>
+
+  <div class="kcard" style="margin-bottom:14px">
+    <div class="zen-mantra" data-mantra aria-label="Your mantra"></div>
+    <div class="zen-detail" data-level-detail></div>
+  </div>
+
+  <div class="zrow">
+    <span class="zlabel">Stroke</span>
+    <div class="seg" role="group" aria-label="Stroke" data-shots></div>
+    <div class="seg" role="group" aria-label="Variation" data-shotopts hidden></div>
+  </div>
+  <p class="knote" data-shotnote style="margin:0 0 10px"></p>
+
+  <div class="zrow">
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" data-mode="session" aria-pressed="false">Session · 5 min</button>
+      <button type="button" data-mode="shot" aria-pressed="false">Walk-through</button>
+      <button type="button" data-mode="reset" aria-pressed="false">Reset · 1 min</button>
+      <button type="button" data-mode="pacer" aria-pressed="false">Breath pacer</button>
+    </div>
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" data-view="pov" aria-pressed="false">Shooter's eyes</button>
+      <button type="button" data-view="top" aria-pressed="false">Top-down</button>
+    </div>
+    <div class="seg" role="group" aria-label="Voice">
+      <button type="button" data-voice="isabella" aria-pressed="false">Isabella</button>
+      <button type="button" data-voice="cillian" aria-pressed="false">Cillian</button>
+      <button type="button" data-voice="off" aria-pressed="false">No voice</button>
+    </div>
+    <label class="toggle"><input type="checkbox" data-sound> Sound</label>
+  </div>
+
+  <div class="zen-player" data-player>
+    <div class="zen-stage">
+      <canvas class="zen-3d" data-canvas3d aria-hidden="true"></canvas>
+      <canvas data-canvas tabindex="0" aria-label="The routine, drawn: click or press space to play or pause. The spoken lines appear below as captions."></canvas>
+      <div class="zen-seek" data-seek tabindex="0" role="slider" aria-label="Jump to a point: click, drag, or use the arrow keys for the previous and next section"><div class="zen-seek-fill" data-progress></div><div class="zen-seek-marks" data-marks></div></div>
+      <div class="zen-caption" data-caption aria-live="off"></div>
+    </div>
+    <div class="zrow" style="margin-top:10px" data-controls>
+      <button type="button" class="zbtn go" data-play aria-pressed="false">Play</button>
+      <button type="button" class="zbtn" data-prev aria-label="Previous section">⏮</button>
+      <button type="button" class="zbtn" data-next aria-label="Next section">⏭</button>
+      <button type="button" class="zbtn" data-restart>Restart</button>
+      <button type="button" class="zbtn" data-full>Full screen</button>
+      <button type="button" class="zbtn" data-eyes>Eyes closed · audio only</button>
+      <span class="ztime" data-time>0:00</span>
+    </div>
+  </div>
+  <p class="knote" style="max-width:78ch">Headphones help. With "Eyes closed" the screen goes black and stays on: put the phone down and listen. The 3D view needs WebGL; without it the top-down view stands in.</p>
+
+  <h2 class="ksec">Self 1, Self 2</h2>
+  <p class="klede" style="margin-bottom:12px">Borrowed from Timothy Gallwey's <em>The Inner Game of Tennis</em> and moved to the table. Every player is two selves: Self 1, the voice that gives orders and grades every shot, and Self 2, the body that actually plays. Self 2 already knows how to stroke a cue; most misses under pressure are Self 1 getting in the way.</p>
+  <div class="zcards">
+    <div class="zcard"><h3>Give Self 1 a job</h3><p>The mantra is that job. One word per step keeps the talker busy, so no orders reach your arm while you are down on the shot.</p></div>
+    <div class="zcard"><h3>Back · Hit</h3><p>Gallwey's "bounce, hit", for pool. In practice, say "back" when the cue stops at the back and "hit" when the tip meets the white. Attention stays on the stroke itself.</p></div>
+    <div class="zcard"><h3>Picture, not instruction</h3><p>See the white stopping on its spot and let the arm find the pace. "Hit it softer" is an order; a picture is something the body can follow.</p></div>
+    <div class="zcard"><h3>Describe, don't judge</h3><p>"Thin, white went left, too firm" teaches you something; "stupid miss" does not. That is what "the table tells the truth" means: notice what happened, and the stroke corrects itself.</p></div>
+  </div>
+
+  <h2 class="ksec">Seven levels, one mantra</h2>
+  <p class="klede" style="margin-bottom:12px">The words never change as you go up: each level adds one. Pick the level you can do without thinking, and move up when it is automatic. Chalking is the anchor: say the mantra while you chalk, every time.</p>
+  <div class="zcards" data-modules></div>
+
+  <details class="zscript">
+    <summary>The script · every line and when it is spoken</summary>
+    <div class="zen-script-box" data-script></div>
+  </details>
+</section>
+</div>
+
+<div class="zen-dark" data-zen-dark hidden role="dialog" aria-label="Eyes-closed session. Tap or press Escape to stop.">
+  <p>Eyes closed · <span data-dark-time></span><br>tap anywhere to stop</p>
+</div>
+
+<p class="kfoot">The routine and its physics: the <a href="/billiards">billiards</a> page. The Inner Game ideas are Timothy Gallwey's (<em>The Inner Game of Tennis</em>, 1974), paraphrased. Voices are synthetic. Nothing here is a substitute for a table.</p>
+
+<script src="__ZEN_VOICE__"></script>
+<script src="__ZEN_APP__"></script>
+<script type="module" src="__ZEN_3D__"></script>

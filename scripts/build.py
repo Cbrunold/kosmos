@@ -869,6 +869,14 @@ def build_billiards_page():
     return len(eqs), len(skills)
 
 
+def build_improve_page():
+    """/billiards/improve: the stroke mantra. The player is the Amsty-Gang one, copied into
+    web/assets/ by scripts/sync_improve.py under hashed names; this only fills them in."""
+    names = json.load(open(ROOT / "data" / "billiards" / "improve.json"))
+    write_page("billiards-improve.template.html", "billiards-improve.html", extra={
+        "__ZEN_VOICE__": names["voice"], "__ZEN_APP__": names["zen"], "__ZEN_3D__": names["zen3d"]})
+
+
 # ---------------- glossary ----------------
 def build_glossary_page():
     """Every term traced through every entity's text on the site, at build time.
@@ -1514,6 +1522,7 @@ def build_search_index():
         ("/solar", "Solar System", "the nine orbits, computed live from Keplerian elements"),
         ("/impacts", "Mining Impacts", "what extraction costs — mechanism, mitigation and documented cases"),
         ("/billiards", "Billiards", "the physics of the pool table — a live shot lab, the cushion, and the numbers Pool Sauce runs on"),
+        ("/billiards/improve", "Improve your game", "the stroke mantra: a breath-paced pre-shot routine, one word per step, with the shot seen from where you stand"),
     ]:
         add("page", name, sub, "", route)
 
@@ -1849,6 +1858,7 @@ if __name__ == "__main__":
     n_solar = build_solar_page()
     n_life, n_life_terms = build_life_page()
     n_bill_eq, n_bill_skills = build_billiards_page()
+    build_improve_page()
     n_people, n_nobel = build_people_page()
     n_search = build_search_index()
     build_home(n_min, n_gems, n_classes, n_spectral, n_instr, n_timeline, tl_decades,
