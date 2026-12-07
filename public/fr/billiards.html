@@ -679,7 +679,7 @@ window.KosmosSearch = (() => {
 <nav class="tabs" id="tabs"></nav>
 <section class="tabpane" id="pane-shot">
 <h2 class="ksec">Le laboratoire du coup</h2>
-<div class="wbar" id="wbar" role="group" aria-label="What the shot lab shows"><span>show</span><button type="button" data-k="ob">bille visée</button><button type="button" data-k="cb">bille blanche</button><button type="button" data-k="strip">outcome by strike</button><button type="button" data-k="space">solution space</button><button type="button" data-k="help">explanations</button></div>
+<div class="wbar" id="wbar" role="group" aria-label="Ce que montre le laboratoire de coups"><span>afficher</span><button type="button" data-k="ob">bille visée</button><button type="button" data-k="cb">bille blanche</button><button type="button" data-k="strip">résultat selon la frappe</button><button type="button" data-k="space">espace des solutions</button><button type="button" data-k="help">explications</button></div>
 <p class="knote help" style="max-width:72ch;margin:0 0 10px">Faites glisser la bille blanche ou la bille visée n'importe où sur le tapis ; cliquez sur l'une des six poches de 4½″ pour la viser. La queue est toujours dirigée vers la <a href="/fr/glossary#ghost-ball" style="color:inherit">bille fantôme</a> — et lorsque la bille blanche se trouve du mauvais côté pour un empochage direct, le laboratoire vise un <b>rappel</b> à une bande, avec le rebond réel de la bande (et non un miroir) intégré au point de contact. Que le coup rentre ou non dépend ensuite de la vitesse, de l'effet et de la déviation par frottement.</p>
 <div class="lab shotlab">
   <div class="tblwrap">
@@ -715,7 +715,7 @@ window.KosmosSearch = (() => {
     <div class="row"><label for="side">côté, b/R</label><input id="side" type="range" min="-0.5" max="0.5" step="0.02" value="0"><span class="v" id="sidev"></span>
       <div class="hint help">Le négatif est à gauche du centre. L'effet latéral fait fuir la bille blanche hors de la ligne de visée, la fait revenir en courbe pendant qu'elle glisse, et dévie la bille visée par frottement.</div></div>
     <div class="row pro-only"><div class="hint" id="score"></div></div>
-    <details class="prac-only"><summary>shots to try</summary>
+    <details class="prac-only"><summary>coups à essayer</summary>
       <div class="presets" id="presets" style="margin-top:9px"></div></details>
     <details><summary>billes sur la table</summary>
       <div class="row">
@@ -739,13 +739,13 @@ window.KosmosSearch = (() => {
       <span style="--lc:var(--c-red); --ls:dotted">object ball with no throw</span>
     </div>
     <div class="out wgrid">
-      <div class="kcard wcard" data-w="ob"><div class="whead"><h3><span class="dot" style="background:var(--c-amber)"></span>Bille visée</h3><button type="button" class="wx" data-hide="ob" aria-label="hide the object ball">×</button></div><dl id="ob"></dl></div>
-      <div class="kcard wcard" data-w="cb"><div class="whead"><h3><span class="dot" style="background:var(--c-felt)"></span>Bille blanche</h3><button type="button" class="wx" data-hide="cb" aria-label="hide the cue ball">×</button></div><dl id="cb"></dl></div>
-      <div class="kcard wcard prac-card" data-w="strip"><div class="whead"><h3>Outcome by strike <small>this shot, every strength</small></h3><button type="button" class="wx" data-hide="strip" aria-label="hide the outcome by strike">×</button></div>
+      <div class="kcard wcard" data-w="ob"><div class="whead"><h3><span class="dot" style="background:var(--c-amber)"></span>Bille visée</h3><button type="button" class="wx" data-hide="ob" aria-label="cacher la bille visée">×</button></div><dl id="ob"></dl></div>
+      <div class="kcard wcard" data-w="cb"><div class="whead"><h3><span class="dot" style="background:var(--c-felt)"></span>Bille blanche</h3><button type="button" class="wx" data-hide="cb" aria-label="masquer la bille blanche">×</button></div><dl id="cb"></dl></div>
+      <div class="kcard wcard prac-card" data-w="strip"><div class="whead"><h3>Résultat selon la frappe <small>ce coup, toutes les forces</small></h3><button type="button" class="wx" data-hide="strip" aria-label="masquer le résultat par frappe">×</button></div>
         <svg id="vstrip" viewBox="0 0 550 22" preserveAspectRatio="none"></svg>
         <div class="wnote" id="potv"></div>
         <div class="key"><span style="--k:var(--c-amber)">drops</span><span style="--k:color-mix(in oklab, var(--c-amber) 55%, transparent)">hangs</span><span style="--k:var(--c-rust)">rattles out</span><span style="--k:color-mix(in oklab, var(--c-amber) 22%, transparent)">stays up</span><span style="--k:color-mix(in oklab, var(--muted) 25%, transparent)">never gets there</span><span style="--k:var(--c-red)">cue ball scratches (lower strip)</span></div></div>
-      <div class="kcard wcard prac-card" data-w="space"><div class="whead"><h3>Solution space <small>aim × strike, this layout</small></h3><button type="button" class="wtog" id="hmzoom" title="zoom to the window where it drops, or show ±5° around the ghost-ball line">±5°</button><button type="button" class="wx" data-hide="space" aria-label="hide the solution space">×</button></div>
+      <div class="kcard wcard prac-card" data-w="space"><div class="whead"><h3>Espace des solutions <small>visée × frappe, cette disposition</small></h3><button type="button" class="wtog" id="hmzoom" title="zoomer sur la fenêtre où elle tombe, ou afficher ±5° de part et d'autre de la ligne de la bille fantôme">±5°</button><button type="button" class="wx" data-hide="space" aria-label="masquer l'espace des solutions">×</button></div>
         <canvas id="hmap" width="486" height="120"></canvas>
         <div class="hmaxis" id="hmaxis"></div>
         <div class="key"><span style="--k:var(--c-amber)">pots</span><span style="--k:color-mix(in oklab, var(--c-amber) 55%, transparent)">hangs</span><span style="--k:var(--c-rust)">rattles out</span><span style="--k:color-mix(in oklab, var(--c-red) 45%, transparent)">scratches</span></div>
@@ -753,7 +753,7 @@ window.KosmosSearch = (() => {
     </div>
   </div>
 </div>
-<button id="exec" type="button" class="exec fab" aria-label="execute the shot">▶ execute<span class="long"> the shot</span></button>
+<button id="exec" type="button" class="exec fab" aria-label="exécuter le coup">▶ exécuter<span class="long"> le coup</span></button>
 <div class="kcard ctl" id="photobox" hidden style="max-width:1240px;margin-top:14px">
   <div class="row"><label>reproduire une table à partir d'une photo</label>
     <div class="presets" style="grid-column:1/-1"><button type="button" id="phapply">placer sur la table</button><button type="button" id="phfind">retrouver les billes</button><button type="button" id="phfewer">− moins</button><button type="button" id="phmore">+ plus</button><button type="button" id="phclear">dégager les billes</button><button type="button" id="phreset">refaire les coins</button><button type="button" id="phclose">fermer</button></div>
@@ -824,7 +824,7 @@ window.KosmosSearch = (() => {
   </div>
 </div>
 
-<button type="button" class="exec fab" id="dsexec" aria-label="execute the shot">▶ execute<span class="long"> the shot</span></button>
+<button type="button" class="exec fab" id="dsexec" aria-label="exécuter le coup">▶ exécuter<span class="long"> le coup</span></button>
 
 <h2 class="ksec">La bande</h2>
 <div class="cush">
@@ -909,7 +909,7 @@ window.KosmosSearch = (() => {
 
 </section>
 <div class="kcard kimprove" style="margin-top:34px;max-width:72ch">
-<h2 class="ksec" style="margin-top:0">Improve your game</h2>
+<h2 class="ksec" style="margin-top:0">Améliorez votre jeu</h2>
 <p class="knote" style="font-size:13px;color:var(--ink-2)">The physics says what the balls will do; the stroke still has to do it. <a href="/fr/billiards/improve">The stroke mantra</a> is a breath-paced pre-shot routine, one word per step, with the shot seen from where you stand: sight it from behind the 1, get down, play it through. Stop, follow, draw, side, the cut and the lag, seven levels.</p>
 <p style="margin:8px 0 0"><a class="exec" style="display:inline-block;text-decoration:none;padding:7px 14px" href="/fr/billiards/improve">Improve your game →</a></p>
 </div>
@@ -2007,7 +2007,7 @@ if (typeof module !== 'undefined') module.exports = kosmosBilliardsPhysics;
         while (performance.now() - t1 < 13 && !(r = search.next()).done);
         if (!r || !r.done) { requestAnimationFrame(rows); return; }
         [lo, hi] = hmSpan(r.value); noWin = !r.value;
-        hmAxis(lo, hi, noWin ? `nothing drops within ${HM_REACH}° — showing ±${HM_WIDE}°` : null);
+        hmAxis(lo, hi, noWin ? `rien ne rentre à moins de ${HM_REACH}° — affichage ±${HM_WIDE}°` : null);
         if (noWin) setTimeout(() => { if (tok === hmToken) hmAxis(lo, hi); }, 2500);
         search = null;
       }
@@ -2184,7 +2184,7 @@ if (typeof module !== 'undefined') module.exports = kosmosBilliardsPhysics;
       const off = Math.hypot(side, tip);
       const words = [];
       if (tip > 0.05) words.push(tip > 0.38 ? 'top' : 'a little top'); else if (tip < -0.05) words.push(tip < -0.38 ? 'deep draw' : 'draw'); else words.push('centre height');
-      if (side > 0.05) words.push(side > 0.38 ? `full ${sw[3]}` : sw[3]); else if (side < -0.05) words.push(side < -0.38 ? `full ${sw[2]}` : sw[2]); else words.push('no side');
+      if (side > 0.05) words.push(side > 0.38 ? `plein ${sw[3]}` : sw[3]); else if (side < -0.05) words.push(side < -0.38 ? `plein ${sw[2]}` : sw[2]); else words.push('no side');
       readEl.innerHTML = `<b>${words.join(' · ')}</b><br>hauteur ${tip >= 0 ? '+' : ''}${fmt(tip, 2)} · latéral ${side >= 0 ? '+' : ''}${fmt(side, 2)} · ${fmt(off, 2)} du centre`
         + (off > TB_LIM + 1e-9 ? ' <span class="warn">— au-delà de la limite de fausse queue</span>' : '');
     }
@@ -3487,13 +3487,13 @@ if (typeof module !== 'undefined') module.exports = kosmosBilliardsPhysics;
   };
   // what the side cost at the tip, when there was side to cost anything
   const dsSquirt = (run) => (run && run.squirt > 0.005
-    ? [['squirt', `the cue ball leaves <b>${fmt(run.squirt, 2)}°</b> off the line you aim, away from the side — about ${fmt(100 * Math.tan(rad(run.squirt)), 1)} cm per metre, which swerve pays some of back while the ball slides`]] : []);
+    ? [['déviation', `the cue ball leaves <b>${fmt(run.squirt, 2)}°</b> off the line you aim, away from the side — about ${fmt(100 * Math.tan(rad(run.squirt)), 1)} cm per metre, which swerve pays some of back while the ball slides`]] : []);
   // a kick that connects, in words: after how many rails, how full, and where the ball went
   function dsHitWords(run, need) {
     const h = run.hit, early = h.rails < need;
     return `<b>hits the ball</b> after ${h.rails} rail${h.rails === 1 ? '' : 's'} — ${fracName(h.fraction)} hit`
       + (early ? ` <span class="warn">— before rail ${need}, so this is not the kick you are practising</span>` : '')
-      + (run.obPocket != null ? ` · it drops in the ${POCKETS[run.obPocket].name} pocket` : ` · it rolls ${fmt(dist2(run.obPts[h.idx], run.obEnd), 2)} m${run.obRails ? ` and ${run.obRails} rail${run.obRails === 1 ? '' : 's'}` : ''}`)
+      + (run.obPocket != null ? ` · elle tombe dans la poche ${POCKETS[run.obPocket].name}` : ` · it rolls ${fmt(dist2(run.obPts[h.idx], run.obEnd), 2)} m${run.obRails ? ` and ${run.obRails} rail${run.obRails === 1 ? '' : 's'}` : ''}`)
       + (run.pocket != null ? ` · <span class="warn">the cue ball scratches in the ${POCKETS[run.pocket].name}</span>` : '');
   }
   let dsAnim = 0, dsReset = 0;
