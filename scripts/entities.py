@@ -319,7 +319,9 @@ class Catalogue:
             nav = ['<nav class="kpn" aria-label="Along the shelf">']
             for cls, word, o in (("pv", "Previous", e.get("prev")), ("nx", "Next", e.get("next"))):
                 if o:
-                    nav.append(f'<a class="{cls}" href="{esc(o["path"])}"><span class="d">{word}</span><span class="n">{esc(o["name"])}</span></a>')
+                    # divs, not spans: the French extractor keeps inline markup in one run, so spans
+                    # made each page's "Previous <name> Next <name>" a string of its own
+                    nav.append(f'<a class="{cls}" href="{esc(o["path"])}"><div class="d">{word}</div><div class="n">{esc(o["name"])}</div></a>')
             out.append("".join(nav) + "</nav>")
         when = (row.get("lastEdited") or "")[:10]
         table = humanize(e["table"]).replace("cosmic timeline", "cosmic timeline").title() if e["table"] != "elements" else "All Periodical Elements"
