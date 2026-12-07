@@ -251,9 +251,11 @@ its own Let's Encrypt cert — configs in `deploy/`. Secrets live in
 Every entity has a page of its own — `/equations/pythagorean-theorem`,
 `/people/albert-einstein`, `/fr/machines/steam-engine`, `/elements/fe` — a static file
 written by `scripts/entities.py` at build time into `public/entities/` (gitignored:
-2,600 files that change whenever a sentence in Notion does). Each is its Notion row
-rendered: every property, relations as links to the other entities' pages, a
-"referenced by" section computed across every table, the link to its card on the
+8,900 files that change whenever a sentence in Notion does), every mineral and
+Solar System body included. Each is its Notion row rendered: every property under a
+readable label (`FIELD_LABELS` in entities.py), a mineral's makeup as mass-% chips to
+its elements, relations as links to the other entities' pages, a "referenced by"
+section for what the row does not already link to, previous / next along its shelf, the link to its card on the
 shelf, and its provenance. They share one stylesheet and one script from `/assets/`
 instead of inlining the chrome. server.js loads the directory at boot; the sitemap
 lists them all; anything search.json names that the build did not render falls back

@@ -1891,7 +1891,7 @@ if __name__ == "__main__":
     # a page for every entity, in both languages, sharing one stylesheet and one script
     import i18n
     assets = chrome.write_shared_assets(PUB, SHARED, entities.CSS)
-    cat = entities.Catalogue(notion, elements, slugify, obj_name, SEARCH_ROWS)
+    cat = entities.Catalogue(notion, elements, slugify, obj_name, SEARCH_ROWS, NAME_TO_SYM)
     ent_paths = cat.write_all(PUB, assets, i18n.Translator(), i18n.apply)
     print(f"wrote {len(ent_paths)} entity pages x 2 languages -> public/entities/  ({assets['css']}, {assets['js']})")
     chrome.write_sitemap(PUB, SYNC_DATE, ent_paths)

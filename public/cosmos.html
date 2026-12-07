@@ -1026,7 +1026,7 @@ window.KosmosSearch = (() => {
       body.appendChild(b);
     }
     const found = linkChips([...(x.galaxies || []).map((g) => [g.name, '#lg-' + g.slug]),
-                             ...(x.bodies || []).map((n) => [n, '/solar'])]);
+                             ...(x.bodies || []).map((n) => [n, '/solar/' + slug(n)])]);
     if (found) body.appendChild(found);
     row.append(y, body);
     disc.appendChild(row);
@@ -1056,7 +1056,7 @@ window.KosmosSearch = (() => {
     meta.textContent = [span, m.agency, m.dest].filter(Boolean).join(' · ');
     const p = document.createElement('p'); p.textContent = m.objective || '';
     card.append(h, meta, p);
-    const went = linkChips([...(m.bodies || []).map((n) => [n, '/solar']),
+    const went = linkChips([...(m.bodies || []).map((n) => [n, '/solar/' + slug(n)]),
                             ...(m.obs || []).map((n) => [n, '#obs-' + slug(n)])]);
     if (went) card.appendChild(went);
     miss.appendChild(card);

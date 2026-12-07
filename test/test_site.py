@@ -284,7 +284,7 @@ def test_every_search_result_has_a_static_page():
     import entities
     idx = json.loads((PUB / "search.json").read_text())
     symbols = {e["notation"]: e["notation"].lower() for e in build.elements}
-    paged = {k[3] for k in entities.KINDS} | {"galaxy", "element"}   # minerals and the lookup tables stay on their shelves
+    paged = {k[3] for k in entities.KINDS} | {"galaxy", "element", "mineral"}   # the lookup tables stay on their shelves
     missing, bad = [], []
     for kind, name, sub, text, href in idx["items"]:
         route, _, anchor = href.partition("#")

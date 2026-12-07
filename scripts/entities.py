@@ -43,6 +43,43 @@ KINDS = [
     ("forces", "/forces", "Force Name", "force", "", "forces.html"),
 ]
 SKIP_FIELDS = {"id", "url", "lastEdited", "pageId", "pageUrl"}
+
+# A property name is a label only if a reader can read it. These are the ones that cannot
+# be: Notion's "[DB]" suffixes, snake_case left over from a template, the camelCase keys
+# fetch_elements.py normalises to, and Standish's one-letter orbital elements (au and
+# degrees at J2000, rates per Julian century — the units seed_solar.py stores them in).
+FIELD_LABELS = {
+    "Theories [DB]": "Theories", "Discoveries [DB]": "Discoveries", "Cosmology Events [DB]": "Cosmology events",
+    "Types of Celestial Objects [DB]": "Object class", "Celestial_Objects [DB]": "Objects",
+    "Primary_Instruments [DB]": "Instruments", "Observatory_ID": "Observatory",
+    "Celestial_Object": "Object", "Wavelength_Range": "Wavelength range",
+    "Mission_ID": "Mission ID", "Force_ID": "Force ID", "Chemical Properties": "Elements",
+    "atomicNumber": "Atomic number", "atomicMass": "Atomic mass", "notation": "Symbol",
+    "state0C": "State at 0 °C", "state20C": "State at 20 °C", "meltingPt": "Melting point",
+    "boilingPt": "Boiling point", "abundance": "Crustal abundance (ppm)", "bioClass": "Biological class",
+    "bioRole": "Biological role", "oreGrade": "Ore grade", "oreMinerals": "Ore minerals", "minedAs": "Mined as",
+    "a": "Semi-major axis (au)", "e": "Eccentricity", "I": "Inclination (°)", "L": "Mean longitude (°)",
+    "peri": "Longitude of perihelion (°)", "node": "Longitude of ascending node (°)",
+    "da": "Semi-major axis rate (au / century)", "de": "Eccentricity rate (per century)",
+    "dI": "Inclination rate (° / century)", "dL": "Mean longitude rate (° / century)",
+    "dperi": "Perihelion rate (° / century)", "dnode": "Node rate (° / century)",
+}
+# Mineral columns that are not shown as facts: the per-element mass % columns become the
+# composition section, and these are import leftovers — integer codes with no key to what
+# they encode, and ion-group columns whose unit the source never stated. A number the page
+# cannot explain is not shown.
+MINERAL_HIDDEN = {"count", "Index", "Optical", "Diaphaneity", "Crystal Structure", "Ammonium", "Cyanide",
+                  "Carbonate", "Hydroxyl", "Acetate", "Phosphate", "Nitrate", "Sulphate", "Hydrated Water"}
+# The order "previous / next" walks a shelf in, where the rows have a natural one;
+# every other shelf is walked by name.
+SHELF_ORDER = {
+    "elements": lambda r: r.get("atomicNumber") or 0,
+    "cosmicTimeline": lambda r: r.get("Seconds After Big Bang") or 0,
+    "discoveries": lambda r: r.get("Year") or 0,
+    "theories": lambda r: r.get("Year") or 0,
+    "missions": lambda r: r.get("Launch Date") or "",
+    "solar": lambda r: r.get("a") or 0,
+}
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 # the pages' CSS beyond shared.css and the chrome: small on purpose
@@ -60,6 +97,11 @@ CSS = """
   .ent .refs .lbl { font: 10px ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 8px 0 4px; }
   .ent .kback { margin: 26px 0 0; font-size: 13px; }
   .ent .kback a { color: var(--ink); }
+  .ent .kpn { display: flex; justify-content: space-between; gap: 16px; margin: 30px 0 0; padding-top: 14px; border-top: 1px solid var(--hairline); font-size: 13px; }
+  .ent .kpn a { color: var(--ink); text-decoration: none; display: flex; flex-direction: column; gap: 2px; max-width: 48%; }
+  .ent .kpn a:hover .n { text-decoration: underline; }
+  .ent .kpn a.nx { text-align: right; margin-left: auto; }
+  .ent .kpn .d { font: 10px ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   @media (max-width: 560px) { .ent .facts { grid-template-columns: 1fr; gap: 2px 0; } .ent .facts dd { margin-bottom: 8px; } }
 """
 
@@ -91,16 +133,20 @@ def esc(s) -> str:
 
 def humanize(key: str) -> str:
     """camelCase and snake keys as labels; Notion property names are labels already."""
+    if key in FIELD_LABELS:
+        return FIELD_LABELS[key]
     if " " in key or key[:1].isupper():
-        return key
-    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", key).replace("_", " ").lower()
+        return key.replace(" [DB]", "").replace("[DB] ", "").replace("_", " ")
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", key).replace("_", " ").lower().capitalize()
 
 
 class Catalogue:
     """Every entity the site gives a page, and the id -> link map that resolves relations."""
 
-    def __init__(self, notion, elements, slugify, obj_name, search_rows):
+    def __init__(self, notion, elements, slugify, obj_name, search_rows, name_to_sym=None):
         self.slugify = slugify
+        self.name_to_sym = name_to_sym or {}     # mineral column -> element symbol
+        self.el_by_sym = {e["notation"]: e for e in elements}
         self.entities = []          # dicts: table, kind, route, page_file, name, anchor, path, row
         self.by_id = {}             # notion page id -> {name, href, kind}
         self.reverse = defaultdict(list)   # id -> [(kind, field, name, href)]
@@ -126,7 +172,36 @@ class Catalogue:
             row["id"] = e["pageId"]
             self._add("elements", "element", "/elements", "index.html", e["name"], e["notation"], e["notation"].lower(), row, "name",
                       lead.get(f"/elements#{e['notation']}"))
-        # names for the tables that stay on their shelves, so a relation to a mineral is still a name
+        # every mineral: 3,100 rows that were the only table a reader could not land on. The
+        # anchor is the one /minerals opens (the lower-cased name); where two names fold to
+        # one slug (Hübnerite, Hubnerite) the plain-ASCII one keeps it and the other gets -2.
+        # (a gemstone of the same name shares the anchor, so the lead is looked up by kind)
+        mineral_lead = {href: (sub, text) for kind, _, sub, text, href in search_rows if kind == "mineral"}
+        taken = set()
+        minerals = [m for m in notion.get("minerals", []) if m.get("Name")]
+        for m in sorted(minerals, key=lambda m: m["Name"].lower() != slugify(m["Name"])):
+            slug = base = slugify(m["Name"])
+            n = 2
+            while slug in taken:
+                slug = f"{base}-{n}"; n += 1
+            taken.add(slug)
+            a = m["Name"].lower()
+            self._add("minerals", "mineral", "/minerals", "minerals.html", m["Name"], a, slug, m, "Name", mineral_lead.get(f"/minerals#{a}"))
+        for b in notion.get("solar", []):
+            if b.get("Name"):
+                a = slugify(b["Name"])
+                self._add("solar", "body", "/solar", "solar.html", b["Name"], a, a, b, "Name", None)
+        # previous / next along each shelf
+        shelves = defaultdict(list)
+        for e in self.entities:
+            shelves[e["table"]].append(e)
+        for table, es in shelves.items():
+            key = SHELF_ORDER.get(table)
+            es.sort(key=(lambda e: (key(e["row"]), e["name"].lower())) if key else (lambda e: e["name"].lower()))
+            for i, e in enumerate(es):
+                e["prev"] = es[i - 1] if i else None
+                e["next"] = es[i + 1] if i + 1 < len(es) else None
+        # names for the tables that stay on their shelves, so a relation to a gemstone is still a name
         for table, rows in notion.items():
             for r in rows:
                 if r.get("id") in self.by_id:
@@ -134,8 +209,7 @@ class Catalogue:
                 name = r.get("Name") or r.get("Term") or r.get("Event") or r.get("Force Name") or r.get("Object ID")
                 if not name:
                     continue
-                href = (f"/minerals#{name.lower()}" if table in ("minerals", "gemstones")
-                        else "/solar" if table == "solar" else None)
+                href = f"/minerals#{name.lower()}" if table == "gemstones" else None
                 self.by_id[r["id"]] = {"name": name, "href": href, "kind": table}
         # what points at what
         for e in self.entities:
@@ -165,9 +239,19 @@ class Catalogue:
         sub, text = e["lead"] or ("", "")
         section = chrome.LABELS.get(e["route"], e["route"].strip("/").title())
         short, prose, rels, lists = [], [], [], []
+        comp = []        # a mineral's makeup: (mass %, symbol), from its per-element columns
         for field, val in row.items():
             if field in SKIP_FIELDS or field == e["title_field"] or val in (None, "", []):
                 continue
+            if e["table"] == "minerals":
+                if field in self.name_to_sym:
+                    if isinstance(val, (int, float)) and val > 0:
+                        comp.append((val, self.name_to_sym[field]))
+                    continue
+                # the import wrote 0 where the source had no measurement (quartz is not
+                # Mohs 0); the shelf already reads a zero as blank, and so does this page
+                if field in MINERAL_HIDDEN or val == 0:
+                    continue
             label = humanize(field)
             if isinstance(val, list):
                 ids = [v for v in val if isinstance(v, str) and UUID.match(v)]
@@ -196,6 +280,14 @@ class Catalogue:
         for label, val in prose:
             paras = "".join(f"<p>{esc(p.strip())}</p>" for p in val.split("\n") if p.strip())
             out.append(f'<section class="prose"><h2 class="ksec">{esc(label)}</h2>{paras}</section>')
+        if comp:
+            chips = []
+            for pct, sym in sorted(comp, reverse=True):
+                el = self.el_by_sym.get(sym)
+                text = f"{sym} {pct:g} %"
+                chips.append(f'<a class="kchip" href="/elements/{sym.lower()}" title="{esc(el["name"])}">{esc(text)}</a>' if el
+                             else f'<span class="kchip">{esc(text)}</span>')
+            out.append('<section><h2 class="ksec">Composition by mass</h2><div class="chips">' + "".join(chips) + "</div></section>")
         for label, vals in lists:
             out.append(f'<section><h2 class="ksec">{esc(label)}</h2><div class="chips">'
                        + "".join(f'<span class="kchip">{esc(v)}</span>' for v in vals) + "</div></section>")
@@ -204,7 +296,10 @@ class Catalogue:
                 continue
             out.append(f'<section><h2 class="ksec">{esc(label)}</h2><div class="chips">'
                        + "".join(self._chip(x) for x in items) + "</div></section>")
-        refs = self.reverse.get(row.get("id"), [])
+        # a mirrored relation says the same thing from both ends: what the row already
+        # links to above is not listed again as something that references it
+        shown = {x.get("href") for _, items in rels for x in items}
+        refs = [r for r in self.reverse.get(row.get("id"), []) if r[3] not in shown]
         if refs:
             by_kind = defaultdict(list)
             for kind, field, nm, href in refs:
@@ -220,6 +315,12 @@ class Catalogue:
             out.append("</section>")
         out.append(f'<p class="kback"><a href="{e["route"]}#{esc(e["anchor"])}">Open on the {section} shelf</a> — '
                    "the interactive card, the filters, and everything alongside it.</p>")
+        if e.get("prev") or e.get("next"):
+            nav = ['<nav class="kpn" aria-label="Along the shelf">']
+            for cls, word, o in (("pv", "Previous", e.get("prev")), ("nx", "Next", e.get("next"))):
+                if o:
+                    nav.append(f'<a class="{cls}" href="{esc(o["path"])}"><span class="d">{word}</span><span class="n">{esc(o["name"])}</span></a>')
+            out.append("".join(nav) + "</nav>")
         when = (row.get("lastEdited") or "")[:10]
         table = humanize(e["table"]).replace("cosmic timeline", "cosmic timeline").title() if e["table"] != "elements" else "All Periodical Elements"
         out.append(f'<p class="kfoot">From the {esc(table)} database in Notion'
