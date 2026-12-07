@@ -64,6 +64,27 @@ CSS = """
 """
 
 
+def namesakes(notion) -> tuple:
+    """Equations ↔ the researchers they are named after, read from the Named After text.
+
+    Derived at build time, never stored as a relation: the text is the source, and a link
+    computed from it cannot drift from it. A credit is split on " · " and " and ", a
+    parenthesis is dropped, and what is left must be a researcher's name exactly — so
+    "Leonor Michaelis · Maud Menten" finds both, and "David Goldman" does not find
+    "David E. Goldman" until one of the two rows is made to agree with the other.
+    Returns ({researcher id: [equation rows]}, {equation id: [researcher ids]})."""
+    who = {r["Name"]: r["id"] for r in notion.get("researchers", []) if r.get("Name")}
+    by_person, by_equation = defaultdict(list), defaultdict(list)
+    for eq in notion.get("equations", []):
+        credit = re.sub(r"\([^)]*\)", "", eq.get("Named After") or "")
+        for part in re.split(r"\s+·\s+|\s+and\s+", credit):
+            rid = who.get(part.strip())
+            if rid and eq.get("Name") and rid not in by_equation[eq["id"]]:
+                by_person[rid].append(eq)
+                by_equation[eq["id"]].append(rid)
+    return by_person, by_equation
+
+
 def esc(s) -> str:
     return H.escape(str(s), quote=True)
 
@@ -113,7 +134,8 @@ class Catalogue:
                 name = r.get("Name") or r.get("Term") or r.get("Event") or r.get("Force Name") or r.get("Object ID")
                 if not name:
                     continue
-                href = f"/minerals#{name.lower()}" if table in ("minerals", "gemstones") else None
+                href = (f"/minerals#{name.lower()}" if table in ("minerals", "gemstones")
+                        else "/solar" if table == "solar" else None)
                 self.by_id[r["id"]] = {"name": name, "href": href, "kind": table}
         # what points at what
         for e in self.entities:
@@ -123,6 +145,12 @@ class Catalogue:
                 for v in val:
                     if isinstance(v, str) and v in self.by_id and v != e["row"].get("id"):
                         self.reverse[v].append((e["kind"], field, e["name"], e["path"]))
+
+        # an equation's namesakes: a link both ways, computed from the Named After text
+        self.named = namesakes(notion)[1]
+        for e in self.entities:
+            for rid in self.named.get(e["row"].get("id"), []) if e["table"] == "equations" else []:
+                self.reverse[rid].append((e["kind"], "Named After", e["name"], e["path"]))
 
     def _add(self, table, kind, route, page_file, name, anchor, slug, row, title_field, lead):
         path = f"{route}/{slug}"
@@ -154,6 +182,9 @@ class Catalogue:
                 short.append((label, "yes" if val else "no"))
             else:
                 short.append((label, val))
+
+        if e["table"] == "equations" and self.named.get(row.get("id")):
+            rels.append(("People", [self.by_id[i] for i in self.named[row["id"]] if i in self.by_id]))
 
         out = [f"<title>{esc(name)} · Kosmos</title>", "<style>", "</style>", '<article class="ent">',
                f'<p class="kcrumb"><a href="{e["route"]}#{esc(e["anchor"])}">{section}</a> · {esc(e["kind"])}</p>',

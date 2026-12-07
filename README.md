@@ -183,6 +183,13 @@ scripts/seed_billiards.py     The physics of the pool table — companion to the
                               Cut Shot, Follow Draw and Stun, Using Side). build.py attaches a lookup
                               table to the ninety-degree rule quoting poolsauce/constants.py, so the
                               shelf and the engine never disagree on a number
+scripts/link_islands.py       Joins the tables that linked to nothing: missions → Solar System bodies and
+                              observatories, discoveries → the objects and bodies found, gemstones → their
+                              mineral species, Life → researchers. Curated by name; `--check` validates
+                              every name offline and `--simulate out.json` writes the snapshot as it will
+                              be, which `KOSMOS_NOTION=out.json KOSMOS_PUB=/tmp/pub python3 scripts/build.py`
+                              renders without touching public/ or Notion. Equation ↔ namesake links are
+                              not stored at all — entities.namesakes() derives them from Named After
 scripts/seed_explainers.py    Creates + seeds Explainers [DB] (~40 people, channels and organisations
                               who explain the material — not the Researchers DB, which is who did the
                               work). The glossary terms each covers are computed by build.py from the

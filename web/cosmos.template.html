@@ -111,6 +111,9 @@ __SHARED__
   .obs .meta { font: 10.5px ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo, monospace; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 7px; }
   .obs p { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; margin: 0; }
   .obs .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .links a.kchip { text-decoration: none; }
+  .links a.kchip:hover { color: var(--ink); border-color: var(--ink-2); }
 
   .disc { display: flex; flex-direction: column; gap: 0; max-width: 800px; }
   .drow { display: flex; gap: 14px; padding: 0 0 16px; position: relative; border-left: 1px solid var(--hairline); margin-left: 5px; padding-left: 22px; }
@@ -470,6 +473,17 @@ __SHARED__
     obs.appendChild(card);
   }
 
+  // the rows a discovery or a mission points at, as chips: [text, href] pairs
+  const linkChips = (pairs) => {
+    if (!pairs.length) return null;
+    const d = document.createElement('div'); d.className = 'links';
+    for (const [text, href] of pairs) {
+      const a = document.createElement('a'); a.className = 'kchip'; a.href = href; a.textContent = text;
+      d.appendChild(a);
+    }
+    return d;
+  };
+
   // -- discoveries, oldest first --
   const disc = document.getElementById('disc');
   for (const x of D.discoveries || []) {
@@ -486,6 +500,9 @@ __SHARED__
       const b = document.createElement('div'); b.className = 'by'; b.textContent = credit;
       body.appendChild(b);
     }
+    const found = linkChips([...(x.galaxies || []).map((g) => [g.name, '#lg-' + g.slug]),
+                             ...(x.bodies || []).map((n) => [n, '/solar'])]);
+    if (found) body.appendChild(found);
     row.append(y, body);
     disc.appendChild(row);
   }
@@ -514,6 +531,9 @@ __SHARED__
     meta.textContent = [span, m.agency, m.dest].filter(Boolean).join(' · ');
     const p = document.createElement('p'); p.textContent = m.objective || '';
     card.append(h, meta, p);
+    const went = linkChips([...(m.bodies || []).map((n) => [n, '/solar']),
+                            ...(m.obs || []).map((n) => [n, '#obs-' + slug(n)])]);
+    if (went) card.appendChild(went);
     miss.appendChild(card);
   }
 

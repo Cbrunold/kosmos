@@ -15,6 +15,7 @@ Outputs: public/index.html   (periodic table, served at /elements)
 """
 import json
 import math
+import os
 import re
 import shutil
 from collections import Counter, defaultdict
@@ -25,7 +26,10 @@ import entities
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-PUB = ROOT / "public"
+# KOSMOS_PUB and KOSMOS_NOTION point a build at a scratch directory and at a simulated
+# snapshot (link_islands.py --simulate), so a seed can be seen on the pages before it is
+# written to Notion. Unset, as on every deploy, they are public/ and data/notion-all.json.
+PUB = Path(os.environ.get("KOSMOS_PUB") or ROOT / "public")
 SHARED = (WEB / "shared.css").read_text()
 
 SKY_FIELD = re.compile(r"Astronom|Astrophys|Cosmolog|Gravitat|Relativity|Celestial", re.I)
@@ -59,7 +63,7 @@ def domain_of(field: str) -> str:
     return "Other"
 
 elements = json.load(open(ROOT / "data" / "chemistry" / "elements.json"))
-notion = json.load(open(ROOT / "data" / "notion-all.json"))
+notion = json.load(open(os.environ.get("KOSMOS_NOTION") or ROOT / "data" / "notion-all.json"))
 # the numbers the pool table runs on: the /billiards lab reads them, and its numbers tab
 # and the Ninety-Degree Rule table on /equations are rendered from them — one file
 BILLIARDS = json.load(open(ROOT / "data" / "billiards" / "constants.json"))
@@ -264,12 +268,15 @@ def build_minerals_page():
         ELEMENT_MINERALS[sym] = {"n": len(entries), "examples": [n for _, _, n in entries[:6]]}
 
     sys_name = {r["id"]: r.get("Name") for r in notion["crystalSystems"]}
+    min_name = {m["id"]: m["Name"] for m in notion["minerals"] if m.get("Name")}
     gems = [{
         "name": g.get("Name"),
         "hardness": g.get("Hardness"),
         "price": g.get("$ per Carat"),
         "kind": g.get("Select"),
         "system": sys_name.get((g.get("Crystal System") or [None])[0]),
+        # the species this gem is a variety of (link_islands.py); the card links to its row
+        "mineral": next((min_name[i] for i in (g.get("Mineral") or []) if i in min_name), None),
     } for g in notion["gemstones"] if g.get("Name")]
 
     eq_lookup = {e["id"]: {"name": e["Name"], "field": e.get("Field"), "slug": slugify(e["Name"])}
@@ -479,6 +486,11 @@ def build_cosmos_page():
     for o in observatories:
         o["instruments"] = sorted(filter(None, (instr_by_id.get(i) for i in o["instruments"])))
 
+    # the rows a discovery or a mission can point at: Solar System bodies (/solar has no
+    # per-body anchor, so the chip opens the page) and the Local Group galaxies on this page
+    body_by_id = {b["id"]: b["Name"] for b in notion.get("solar", []) if b.get("Name")}
+    lg_by_id = {o["id"]: {"name": obj_name(o), "slug": slugify(obj_name(o))} for o in notion["celestialObjects"]
+                if obj_name(o) and o.get("Type") != "Star" and o.get("Distance from Earth") is not None}
     discoveries = []
     for x in notion.get("discoveries", []):
         if not x.get("Name"):
@@ -489,6 +501,9 @@ def build_cosmos_page():
             "what": x.get("Description"),
             "who": sorted(filter(None, (people_by_id.get(i) for i in (x.get("Discoverer") or [])))),
             "where": next((obs_by_id[i] for i in (x.get("Observatory") or []) if i in obs_by_id), None),
+            # what was found, where the site has a row for it (link_islands.py)
+            "galaxies": [lg_by_id[i] for i in (x.get("Celestial_Object") or []) if i in lg_by_id],
+            "bodies": [body_by_id[i] for i in (x.get("Solar System") or []) if i in body_by_id],
         })
     discoveries.sort(key=lambda d: (d["year"] is None, d["year"] or 0))
 
@@ -533,6 +548,8 @@ def build_cosmos_page():
         "agency": m.get("Agency"),
         "dest": m.get("Destination"),
         "objective": m.get("Objective"),
+        "bodies": [body_by_id[i] for i in (m.get("Bodies") or []) if i in body_by_id],
+        "obs": [obs_by_id[i] for i in (m.get("Observatory") or []) if i in obs_by_id],
     } for m in notion.get("missions", []) if m.get("Name")]
     missions.sort(key=lambda m: (m["launch"] is None, m["launch"] or ""))
 
@@ -1457,6 +1474,9 @@ def build_people_page():
     disc = {x["id"]: {"name": x["Name"], "slug": slugify(x["Name"])} for x in notion.get("discoveries", []) if x.get("Name")}
     mach = {m["id"]: {"name": m["Name"], "slug": slugify(m["Name"])} for m in notion.get("machines", []) if m.get("Name")}
     ev = {e["id"]: {"name": e["Event"], "slug": slugify(e["Event"])} for e in notion.get("cosmicTimeline", []) if e.get("Event")}
+    lf = {x["id"]: {"name": x["Name"], "slug": slugify(x["Name"])} for x in notion.get("life", []) if x.get("Name")}
+    # derived from each equation's Named After text, never stored: see entities.namesakes
+    named = entities.namesakes(notion)[0]
     rows, unplaced = [], Counter()
     for r in notion["researchers"]:
         if not r.get("Name"):
@@ -1471,6 +1491,8 @@ def build_people_page():
             "discoveries": [disc[i] for i in (r.get("Discoveries [DB]") or []) if i in disc],
             "machines": [mach[i] for i in (r.get("Machines") or []) if i in mach],
             "events": [ev[i] for i in (r.get("Timeline") or []) if i in ev],
+            "equations": [{"name": e["Name"], "slug": slugify(e["Name"])} for e in named.get(r["id"], [])],
+            "life": [lf[i] for i in (r.get("Life") or []) if i in lf],
         })
     rows.sort(key=lambda r: (r["name"].split()[-1].lower(), r["name"]))   # by surname, as a card index would be
     if unplaced:

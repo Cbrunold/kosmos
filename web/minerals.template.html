@@ -93,6 +93,7 @@ __SHARED__
   .gem .hbar { flex: 1; height: 5px; border-radius: 3px; background: color-mix(in oklab, var(--c-pink) 14%, var(--panel)); overflow: hidden; }
   .gem .hbar > div { height: 100%; background: var(--c-pink); border-radius: 3px; }
   .gem .meta { font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .gem .meta a { color: var(--ink-2); }
 
   .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; max-width: 1000px; }
   .duo h3 { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo, monospace; font-size: 13px; margin: 0 0 4px; }
@@ -332,6 +333,11 @@ __SHARED__
     if (g.system) bits.push(g.system + ' crystal system');
     if (g.price != null) bits.push('$' + g.price.toLocaleString('en') + ' / carat');
     if (bits.length) { const m = document.createElement('div'); m.className = 'meta'; m.textContent = bits.join(' · '); c.appendChild(m); }
+    if (g.mineral) {
+      const m = document.createElement('div'); m.className = 'meta';
+      const a = document.createElement('a'); a.href = '#' + g.mineral.toLowerCase(); a.textContent = g.mineral;
+      m.append('mineral · ', a); c.appendChild(m);
+    }
     gems.appendChild(c);
   }
 
